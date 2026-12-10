@@ -2,13 +2,15 @@ import glob, os, sys
 from collections import deque
 
 def main():
-    files = glob.glob('/input/*.in')
+    in_dir = os.environ.get('MAKEFUN_INPUT_DIR', '/input')
+    out_dir = os.environ.get('MAKEFUN_OUTPUT_DIR', '/output')
+    files = sorted(glob.glob(os.path.join(in_dir, '*.in')))
     if files:
         with open(files[0], 'rb') as f:
             raw = f.read()
         in_name = os.path.basename(files[0])
         out_name = os.path.splitext(in_name)[0] + '.out'
-        out_path = os.path.join('/output', out_name)
+        out_path = os.path.join(out_dir, out_name)
     else:
         raw = sys.stdin.buffer.read()
         out_path = None
@@ -26,11 +28,10 @@ def main():
         for r in range(R):
             row = next(it)
             base = (r + 1) * W + 1
-            # copy
             for c in range(C):
                 ch = row[c]
                 idx = base + c
-                if ch != 35:  # not wall
+                if ch != 35:
                     grid[idx] = 46
                     if ch == 83:
                         s = idx
@@ -40,51 +41,27 @@ def main():
         dist[s] = 0
         dq = deque((s,))
         found = False
+        nd = 0
         while dq and not found:
             v = dq.popleft()
             nd = dist[v] + 1
-            # up
-            nv = v - W
-            if grid[nv] != 35 and dist[nv] == -1:
-                if nv == e:
-                    found = True
-                else:
-                    dist[nv] = nd; dq.append(nv)
-            if not found:
-                nv = v + W
+            for nv in (v - W, v + W, v - 1, v + 1):
                 if grid[nv] != 35 and dist[nv] == -1:
                     if nv == e:
                         found = True
-                    else:
-                        dist[nv] = nd; dq.append(nv)
-            if not found:
-                nv = v - 1
-                if grid[nv] != 35 and dist[nv] == -1:
-                    if nv == e:
-                        found = True
-                    else:
-                        dist[nv] = nd; dq.append(nv)
-            if not found:
-                nv = v + 1
-                if grid[nv] != 35 and dist[nv] == -1:
-                    if nv == e:
-                        found = True
-                    else:
-                        dist[nv] = nd; dq.append(nv)
+                        break
+                    dist[nv] = nd
+                    dq.append(nv)
         if found:
-            # distance to e = dist of v +1, but we didn't set; compute
-            # v is current popped; e neighbor distance nd
             res.append(str(nd))
+        elif dist[e] != -1:
+            res.append(str(dist[e]))
         else:
-            # e may have been set? check dist[e]
-            if dist[e] != -1:
-                res.append(str(dist[e]))
-            else:
-                res.append('-1')
+            res.append('-1')
 
     out = '\n'.join(res) + '\n'
     if out_path is not None:
-        os.makedirs('/output', exist_ok=True)
+        os.makedirs(out_dir, exist_ok=True)
         with open(out_path, 'w') as f:
             f.write(out)
     else:
